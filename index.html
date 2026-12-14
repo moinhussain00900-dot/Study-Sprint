@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StudySprint · Study tracker and planner</title>
+<meta name="theme-color" content="#0e1124">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E⚡%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<style>body{background:#0e1124;color:#eef0ff;font-family:system-ui,sans-serif;margin:0}#boot{padding:16px;background:#2a1020;color:#ffd0da;line-height:1.5;text-align:center}</style>
+<script>window.addEventListener("error",function(e){var b=document.getElementById("boot");if(b){b.hidden=false;b.textContent="StudySprint hit an error: "+(e.message||"unknown")+". Please reload. If it keeps happening, clear this site\u2019s data in your browser settings."}});</script>
+</head>
+<body>
+<div id="boot">StudySprint is loading… If this message stays, the page could not load style.css or script.js. Open StudySprint from its website link (or keep all three files in one folder). Do not open index.html straight from WhatsApp or a file manager.</div>
+<noscript><p style="padding:16px">StudySprint needs JavaScript. Please enable it in your browser settings.</p></noscript>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient></defs></svg>
+<div class="app">
+  <nav class="nav" aria-label="Main">
+    <div class="brand"><span class="logo">⚡</span><b>StudySprint</b></div>
+    <button id="n-today" data-view="today" class="on"><i>🏠</i><span>Today</span></button>
+    <button id="n-focus" data-view="focus"><i>⏱️</i><span>Focus</span></button>
+    <button id="n-plan" data-view="plan"><i>✅</i><span>Plan</span></button>
+    <button id="n-stats" data-view="stats"><i>📈</i><span>Progress</span></button>
+    <button id="replay" class="help"><i>❓</i><span>Tour</span></button>
+  </nav>
+
+  <main>
+    <div id="sterr" class="card" hidden role="alert"></div>
+    <section id="v-today" class="view on">
+      <h1 id="hello">Hello</h1>
+      <p class="sub" id="hint"></p>
+      <div class="card remind" id="remind" hidden><b id="r-t"></b><p id="r-x"></p><div class="btns"><button class="btn" id="r-go">Start 15 min revision</button><button class="btn ghost" id="r-no">Later</button></div></div>
+      <div class="cols"><div>
+      <div class="card goal" id="goalcard">
+        <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="52" pathLength="100" class="track"/><circle id="gring" cx="60" cy="60" r="52" pathLength="100" class="bar" style="stroke-dasharray:0 100"/></svg>
+        <div class="goaltxt"><b id="gmin">0m</b><span id="gsub">of 60m goal today</span></div>
+      </div>
+      <div class="row2">
+        <div class="card small"><span class="big flame" id="streak">0</span><span>day streak 🔥</span></div>
+        <div class="card small"><span class="big" id="weekmin">0m</span><span>this week</span></div>
+      </div>
+      <div class="card exam" id="examcard" data-view="plan" hidden><span>Next exam</span><b id="ex-name"></b><div class="cd" id="ex-cd"></div></div>
+      <button class="btn wide" data-view="focus">Start a study sprint</button>
+      </div><div>
+      <h2>Alerts</h2><div id="alerts" class="list"></div>
+      <h2>Weakest subject</h2><div class="card" id="weak"></div>
+      <h2>Study by subject</h2><div class="card" id="bysub2"></div>
+      <h2>Due soon</h2>
+      <div id="soon" class="list"></div>
+      <h2>Your settings</h2>
+      <div class="card set">
+        <label>Your name<input id="name" maxlength="20" placeholder="Optional"></label>
+        <label>Your class<select id="clsel"></select></label>
+        <label>Daily goal<span class="amt"><input id="goal" type="number" min="0.1" step="any"><select id="gunit" aria-label="Goal unit"><option value="min">minutes</option><option value="hr">hours</option></select></span></label>
+        <p class="lbl">Theme</p>
+        <div class="seg" id="theme"><button data-t="dark">🌙 Dark</button><button data-t="light">☀️ Light</button></div>
+        <button class="btn ghost" id="reset">Erase all my data</button>
+      </div></div></div>
+    </section>
+
+    <section id="v-focus" class="view">
+      <h1>Focus</h1>
+      <p class="sub">Choose what you’re studying, pick a length, press Start.</p>
+      <div class="card timer">
+        <label>Subject (tap one or type your own)<input id="subj" list="subjects" maxlength="24" placeholder="e.g. Maths"></label><div class="chips subj" data-for="subj"></div>
+        <label>How confident do you feel? (1 to 5)<select id="t-conf"><option value="1">1 · Not confident</option><option value="2">2 · A little</option><option value="3" selected>3 · Okay</option><option value="4">4 · Good</option><option value="5">5 · Very confident</option></select></label>
+        <div class="seg" id="unit" role="group" aria-label="Time unit"><button data-u="min" class="on">Minutes</button><button data-u="hr">Hours</button></div>
+        <div class="chips"><span id="presets" class="pre"></span><input id="cust" type="number" min="0.1" step="any" placeholder="min" aria-label="Custom length"></div>
+        <div class="clockwrap">
+          <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="52" pathLength="100" class="track"/><circle id="tring" cx="60" cy="60" r="52" pathLength="100" class="bar" style="stroke-dasharray:0 100"/></svg>
+          <div id="clock">25:00</div>
+        </div>
+        <div class="btns"><button class="btn" id="tgo">Start</button><button class="btn ghost" id="tdone">Finish &amp; save</button></div>
+        <button class="btn ghost wide" id="zenbtn" style="margin-top:10px">Full-screen focus mode</button>
+        <p class="note" id="tnote">Your session saves automatically when the timer ends.</p>
+      </div>
+      <div class="card brk" id="brk" hidden><b>Sprint saved! Want a short break?</b><div class="btns"><button class="btn" data-b="5">5 min break</button><button class="btn ghost" data-b="10">10 min</button><button class="btn ghost" data-b="0">Skip</button></div></div>
+      <h2 id="m-h">Already studied? Add it</h2>
+      <form class="card set" id="manual" novalidate>
+        <label>Subject<input id="m-subj" list="subjects" maxlength="24" required placeholder="e.g. Biology"></label><div class="chips subj" data-for="m-subj"></div>
+        <label>How long?<span class="amt"><input id="m-min" type="number" min="0.1" step="any" required placeholder="30"><select id="m-unit" aria-label="Unit"><option value="min">minutes</option><option value="hr">hours</option></select></span></label>
+        <label>Date<input id="m-date" type="date" required></label>
+        <label>Confidence (1 to 5)<select id="m-conf"><option value="1">1 · Not confident</option><option value="2">2 · A little</option><option value="3" selected>3 · Okay</option><option value="4">4 · Good</option><option value="5">5 · Very confident</option></select></label>
+        <p class="err" id="m-err" role="alert"></p>
+        <button class="btn" id="m-go">Save session</button>
+        <button type="button" class="btn ghost" id="m-cancel" hidden>Cancel edit</button>
+      </form>
+      <datalist id="subjects"></datalist>
+    </section>
+
+    <section id="v-plan" class="view">
+      <h1>Plan</h1>
+      <p class="sub">Write down what’s coming up so nothing sneaks up on you.</p>
+      <form class="card set" id="taskform">
+        <label>What do you need to do?<input id="t-title" maxlength="60" required placeholder="Chapter 4 practice questions"></label>
+        <label>Subject (optional)<input id="t-subj" list="subjects" maxlength="24" placeholder="Pick below or type"></label><div class="chips subj" data-for="t-subj"></div>
+        <label>Due date<input id="t-due" type="date"></label>
+        <button class="btn">Add task</button>
+      </form>
+      <div id="tasks" class="list"></div>
+      <h2>Exams</h2>
+      <form class="card set" id="examform">
+        <label>Exam name<input id="e-name" maxlength="40" required placeholder="Maths unit test"></label>
+        <label>Subject (optional)<input id="e-subj" list="subjects" maxlength="24"></label>
+        <label>Date and time<input id="e-at" type="datetime-local" required></label>
+        <button class="btn">Add exam</button>
+      </form>
+      <div id="exams" class="list"></div>
+    </section>
+
+    <section id="v-stats" class="view">
+      <h1>Progress</h1>
+      <p class="sub">Small sessions add up. Here’s your proof.</p>
+      <div class="row2">
+        <div class="card small"><span class="big" id="s-total">0m</span><span>all time</span></div>
+        <div class="card small"><span class="big" id="s-best">0</span><span>longest streak 🏆</span></div>
+      </div>
+      <h2>Last 7 days</h2>
+      <div class="card"><div class="chart" id="chart"></div></div>
+      <h2>By subject</h2>
+      <div class="card" id="bysub"></div>
+      <h2>History</h2>
+      <div class="card set filters"><label>Search<input id="f-q" type="search" placeholder="Subject, date or minutes"></label><label>Subject<select id="f-s"></select></label><div class="two"><label>From<input id="f-from" type="date"></label><label>To<input id="f-to" type="date"></label></div><button type="button" class="btn ghost" id="f-clear">Clear filters</button></div>
+      <div class="list" id="recent"></div>
+    </section>
+    <footer class="foot">Made for the IAIB 2026 Building Contest · Your study data never leaves this device</footer>
+  </main>
+</div>
+
+<div id="tour" hidden>
+  <div id="spot"></div>
+  <div id="tcard" role="dialog" aria-live="polite">
+    <div id="temo">🚀</div>
+    <h3 id="ttitle"></h3>
+    <p id="ttext"></p>
+    <div class="dots" id="tdots"></div>
+    <div class="tbtns"><button class="link" id="tskip">Skip</button><span><button class="btn ghost" id="tback">Back</button><button class="btn" id="tnext">Next</button></span></div>
+  </div>
+</div>
+<div id="cat" hidden role="button" tabindex="0" aria-label="Coach Whiskers. Tap to chat, drag to move"><div class="bub" id="cbub"></div><div class="cb"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 27 14 4 29 16Z" fill="#ffb86b"/><path d="M55 27 50 4 35 16Z" fill="#ffb86b"/><path d="M15 10l2 8 6-4Z M49 10l-2 8-6-4Z" fill="#ff8fa3"/><ellipse cx="32" cy="37" rx="24" ry="21" fill="#ffb86b"/><path d="M28 17v5M32 16v6M36 17v5" stroke="#e08a2e" stroke-width="2.5" stroke-linecap="round"/><g class="eyes"><ellipse cx="22.5" cy="34" rx="3.6" ry="4.6" fill="#1b1f3b"/><ellipse cx="41.5" cy="34" rx="3.6" ry="4.6" fill="#1b1f3b"/><circle cx="23.7" cy="32.3" r="1.2" fill="#fff"/><circle cx="42.7" cy="32.3" r="1.2" fill="#fff"/></g><path d="M29.5 41h5l-2.5 3Z" fill="#ff8fa3"/><path d="M32 44q-3 4-7 2M32 44q3 4 7 2" stroke="#1b1f3b" fill="none" stroke-width="1.5" stroke-linecap="round"/><path d="M6 40l11 2M6 47l11-3M58 40l-11 2M58 47l-11-3" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></svg></div></div>
+<section id="chat" hidden aria-label="Study coach chat">
+  <header><b>🐱 Coach Whiskers</b><button class="x" id="cx" aria-label="Close chat">✕</button></header>
+  <div id="cmsgs" aria-live="polite"></div>
+  <div class="qr" id="qr"><button>What should I study today?</button><button>How am I doing?</button><button>Tips to focus</button><button>How do I revise?</button><button>Exam tips</button><button>How to study Maths?</button></div>
+  <form id="cform"><input id="cin" placeholder="Ask me about studying…" maxlength="200" autocomplete="off" aria-label="Your question"><button class="btn">Send</button></form>
+</section>
+<div id="cls" class="modal" hidden><div class="mcard"><div class="mcat">🐱</div><h2>Which class are you in?</h2><p class="sub">I’ll show the right subjects first and tailor my study tips.</p><div class="chips cgrid" id="cgrid"></div></div></div>
+<div id="zen" hidden><p id="z-sub"></p><div id="z-clock">25:00</div><div class="btns"><button class="btn" id="z-go">Start</button><button class="btn ghost" id="z-exit">Exit focus mode</button></div></div>
+<div id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>
