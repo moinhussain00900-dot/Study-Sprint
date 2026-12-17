@@ -3,7 +3,7 @@ document.getElementById('boot').hidden=true;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LEGACY='studysprint.v1',USERS='studysprint.users',SESS='studysprint.session';let KEY=LEGACY;
 const BASE=['English','Hindi','Maths','Physics','Chemistry','Biology','History','Geography','Political Science','Computer Science','Economics','Science','Social Science','Sanskrit','Accountancy','Business Studies','EVS','General Knowledge'];
-const blank=()=>({name:'',goal:60,sessions:[],tasks:[],exams:[],cls:'',remind:null,ls:0,cat:null,toured:false});let S=blank();
+const blank=()=>({name:'',goal:60,sessions:[],tasks:[],exams:[],badges:null,mocks:0,cls:'',remind:null,ls:0,cat:null,toured:false});let S=blank();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));$('#sterr').hidden=true;return true}catch(e){const b=$('#sterr');b.hidden=false;b.textContent='⚠️ Couldn’t save your data. Your browser may be blocking storage or it is full, so changes will be lost when you close this page.';return false}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -21,13 +21,14 @@ function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b&&!$('#tour').hidden===false)show(b.dataset.view);else if(b&&$('#tour').hidden)show(b.dataset.view)});
 
 /* sessions */
+const canon=sb=>{const l=sb.toLowerCase();return subjList().find(x=>x.toLowerCase()===l)||sb};
 function check(subj,raw,m,d,conf){if(!subj)return 'Enter a subject.';if(!d)return 'Pick a date.';const dt=new Date(d+'T12:00');if(isNaN(dt)||dk(dt)!==d||d<'2000-01-01')return 'That date isn’t valid.';if(d>todayK())return 'The date can’t be in the future.';
   if(!(raw>0))return 'Enter a study time above zero (no negatives).';if(m<1)return 'Study time must be at least 1 minute.';if(m>960)return 'One entry can’t be more than 16 hours.';if(!(conf>=1&&conf<=5)||conf%1)return 'Confidence must be a whole number from 1 to 5.';return ''}
 function addSession(subject,min,at,conf){
-  subject=(subject||'').trim()||'General';at=at||Date.now();conf=conf||3;const err=check(subject,min,min,dk(at),conf);if(err){toast(err);return false}
+  subject=canon((subject||'').trim()||'General');at=at||Date.now();conf=conf||3;const err=check(subject,min,min,dk(at),conf);if(err){toast(err);return false}
   const before=minOn(todayK())>=S.goal;S.sessions.push({id:uid(),subject,min,at,conf});
   if(!save()){S.sessions.pop();render();return false}
-  render();toast(!before&&minOn(todayK())>=S.goal?'🎉 Daily goal reached! Great work.':'Saved: '+fmt(min)+' of '+subject);return true
+  render();const bn=lastBadge;lastBadge=null;toast((!before&&minOn(todayK())>=S.goal?'🎉 Daily goal reached! Great work.':'Saved: '+fmt(min)+' of '+subject)+(bn?' · 🏅 '+bn+' unlocked!':''));return true
 }
 
 /* render */
@@ -51,7 +52,7 @@ function render(){renderExtra();
   $('#s-total').textContent=fmt(S.sessions.reduce((a,s)=>a+s.min,0));$('#s-best').textContent=bestStreak();
   const days=[...Array(7)].map((_,i)=>dayAgo(6-i)),vals=days.map(d=>minOn(dk(d))),mx=Math.max(30,...vals);
   $('#chart').innerHTML=days.map((d,i)=>'<div class="col'+(i===6?' t':'')+'"><span>'+(vals[i]||'')+'</span><i style="height:'+(vals[i]/mx*80)+'%"></i><span>'+'SMTWTFS'[d.getDay()]+'</span></div>').join('');
-  const by={};S.sessions.forEach(s=>by[s.subject]=(by[s.subject]||0)+s.min);
+  const by=Object.create(null);S.sessions.forEach(s=>by[s.subject]=(by[s.subject]||0)+s.min);
   const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]),top=ent[0]?ent[0][1]:1;
   $('#bysub').innerHTML=ent.map(([k,v])=>'<div class="sbar">'+esc(k)+' · '+fmt(v)+'<div><i style="width:'+v/top*100+'%"></i></div></div>').join('')||'<div class="empty">Log a session to see your subjects here.</div>';
   renderHist();
@@ -79,7 +80,7 @@ $('#m-cancel').onclick=resetManual;
 $('#manual').onsubmit=e=>{e.preventDefault();const raw=+$('#m-min').value,m=Math.round(raw*($('#m-unit').value==='hr'?60:1)),d=$('#m-date').value,sb=$('#m-subj').value.trim(),cf=+$('#m-conf').value,err=check(sb,raw,m,d,cf);
   if(err){$('#m-err').textContent=err;return}
   const at=new Date(d+'T12:00').getTime();
-  if(EID){const s=S.sessions.find(x=>x.id===EID),o=s&&{...s};if(s){Object.assign(s,{subject:sb,min:m,at,conf:cf});if(!save()){Object.assign(s,o);render();return}}render();toast('Changes saved ✅');resetManual()}
+  if(EID){const s=S.sessions.find(x=>x.id===EID);if(!s){toast('That entry no longer exists.');resetManual();return}const o={...s};Object.assign(s,{subject:canon(sb),min:m,at,conf:cf});if(!save()){Object.assign(s,o);render();return}render();toast('Changes saved ✅');resetManual()}
   else if(addSession(sb,m,at,cf))resetManual()};
 $('#name').oninput=e=>{S.name=e.target.value.trim();save();render()};
 const gMin=()=>Math.round((+$('#goal').value||60)*($('#gunit').value==='hr'?60:1));
@@ -170,12 +171,48 @@ $('#m-date').value=todayK();$('#m-date').max=todayK();
 presets();
 
 /* data loading (no accounts) */
-function normalize(r){const b=blank();if(!r||typeof r!=='object'||Array.isArray(r))return b;const n=(v,d)=>Number.isFinite(+v)?+v:d,A=v=>Array.isArray(v)?v:[],str=(v,l)=>String(v==null?'':v).slice(0,l);
+function normalize(r){const b=blank();if(!r||typeof r!=='object'||Array.isArray(r))return b;const n=(v,d)=>Number.isFinite(+v)?+v:d,A=v=>Array.isArray(v)?v:[],str=(v,l)=>String(v==null?'':v).slice(0,l),idf=v=>str(v,40).replace(/[^\w-]/g,'')||uid(),uniq=a=>{const q=new Set();return a.filter(x=>!q.has(x.id)&&q.add(x.id))};
   b.name=str(r.name,20);b.goal=Math.min(960,Math.max(5,n(r.goal,60)));b.gu=r.gu==='hr'?'hr':'min';b.cls=str(r.cls,10);b.toured=!!r.toured;
-  b.sessions=A(r.sessions).map(s=>s&&typeof s==='object'?{id:str(s.id,40)||uid(),subject:str(s.subject,24).trim()||'General',min:Math.round(n(s.min,0)),at:n(s.at,0),conf:Math.min(5,Math.max(1,Math.round(n(s.conf,3))))}:null).filter(s=>s&&s.min>=1&&s.min<=960&&s.at>0);
-  b.tasks=A(r.tasks).map(x=>x&&typeof x==='object'&&x.title?{id:str(x.id,40)||uid(),title:str(x.title,60),subject:str(x.subject,24),due:/^\d{4}-\d\d-\d\d$/.test(x.due)?x.due:'',done:!!x.done}:null).filter(Boolean);
-  b.exams=A(r.exams).map(x=>x&&typeof x==='object'&&x.name&&n(x.at,0)>0?{id:str(x.id,40)||uid(),name:str(x.name,40),subject:str(x.subject,24),at:n(x.at,0)}:null).filter(Boolean);
-  const c=r.cat;b.cat=c&&Number.isFinite(+c.x)&&Number.isFinite(+c.y)?{x:+c.x,y:+c.y}:null;return b}
+  b.sessions=A(r.sessions).map(s=>s&&typeof s==='object'?{id:idf(s.id),subject:str(s.subject,24).trim()||'General',min:Math.round(n(s.min,0)),at:n(s.at,0),conf:Math.min(5,Math.max(1,Math.round(n(s.conf,3))))}:null).filter(s=>s&&s.min>=1&&s.min<=960&&s.at>0);
+  b.tasks=A(r.tasks).map(x=>x&&typeof x==='object'&&x.title?{id:idf(x.id),title:str(x.title,60),subject:str(x.subject,24),due:/^\d{4}-\d\d-\d\d$/.test(x.due)?x.due:'',done:!!x.done}:null).filter(Boolean);
+  b.exams=A(r.exams).map(x=>x&&typeof x==='object'&&x.name&&n(x.at,0)>0?{id:idf(x.id),name:str(x.name,40),subject:str(x.subject,24),at:n(x.at,0)}:null).filter(Boolean);
+  b.sessions=uniq(b.sessions).slice(0,5000);b.tasks=uniq(b.tasks).slice(0,2000);b.exams=uniq(b.exams).slice(0,500);b.badges=Array.isArray(r.badges)?r.badges.filter(x=>BADGES.some(y=>y.id===x)):null;b.mocks=Math.max(0,Math.min(9999,Math.round(n(r.mocks,0))));const c=r.cat;b.cat=c&&Number.isFinite(+c.x)&&Number.isFinite(+c.y)?{x:+c.x,y:+c.y}:null;return b}
+function renderReport(){const wk=i=>minOn(dk(dayAgo(i)));let a=0,b=0,best=null;
+  for(let i=0;i<7;i++){const m=wk(i);a+=m;if(m>0&&(!best||m>best.m))best={m,d:dayAgo(i)}}for(let i=7;i<14;i++)b+=wk(i);
+  if(!a){$('#report').innerHTML='<span class="sub">No study logged in the last 7 days. Log a session and your report card appears here.</span>';return}
+  const cut=dk(dayAgo(6)),ss=S.sessions.filter(s=>dk(s.at)>=cut),by=Object.create(null);ss.forEach(s=>by[s.subject]=(by[s.subject]||0)+s.min);
+  const top=Object.entries(by).sort((x,y)=>y[1]-x[1])[0],avg=ss.reduce((x,s)=>x+s.conf,0)/ss.length,df=b?Math.round((a-b)/b*100):null;
+  const line=df===null?'This is your first full week. Great start! 🌱':df>0?'Up '+df+'% from the week before. Keep it going! 🚀':df<0?'Down '+(-df)+'% from the week before. One short sprint today gets you back on track.':'Same as last week. Nice and steady!';
+  const rows=[['Total',fmt(a)],['Sessions',ss.length],['Best day',best.d.toLocaleDateString(undefined,{weekday:'long'})+' · '+fmt(best.m)],['Top subject',top[0]+' · '+fmt(top[1])],['Average confidence',avg.toFixed(1)+' / 5']];
+  $('#report').innerHTML='<b class="rline">'+esc(line)+'</b>'+rows.map(x=>'<div class="rrow"><span>'+x[0]+'</span><b>'+esc(String(x[1]))+'</b></div>').join('')}
+/* practice exam */
+const X={run:false,end:0,dur:0,id:0,warn:0,sub:'',el:1},guard=e=>{e.preventDefault();e.returnValue=''};
+const xFmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600);return(h?h+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+function xDraw(){if(!X.run)return;const left=X.end-Date.now(),m=left/6e4,lv=m<=1&&X.dur>3?3:m<=5&&X.dur>10?2:m<=10&&X.dur>20?1:0;
+  $('#x-clock').textContent=xFmt(left);$('#x-bar').style.width=Math.min(100,100-left/(X.dur*6e4)*100)+'%';$('#xm').dataset.lvl=lv;
+  if(lv>X.warn){X.warn=lv;const w=['','⏰ 10 minutes left. Check your answers soon.','⚠️ 5 minutes left! Finish your last questions.','🚨 1 minute left!'][lv];$('#x-msg').textContent=w;toast(w)}
+  if(left<=0)xEnd(true)}
+function xStart(sub,min){X.sub=sub;X.dur=min;X.end=Date.now()+min*6e4;X.warn=0;X.run=true;$('#x-sub').textContent='Practice exam · '+sub;$('#x-msg').textContent='Good luck! 🍀';$('#xm').dataset.lvl=0;$('#xm').hidden=false;xDraw();X.id=setInterval(xDraw,500);addEventListener('beforeunload',guard)}
+function xEnd(up){clearInterval(X.id);X.run=false;removeEventListener('beforeunload',guard);X.el=Math.min(X.dur,Math.max(1,Math.round((Date.now()-(X.end-X.dur*6e4))/6e4)));
+  $('#x-clock').textContent=up?'00:00':xFmt(X.end-Date.now());$('#x-msg').textContent=up?'⏹ Time’s up! Pens down ✏️':'Finished early. Nice work!';$('#x-run').hidden=true;$('#x-done').hidden=false}
+function xClose(){$('#xm').hidden=true;$('#x-run').hidden=false;$('#x-done').hidden=true;$('#x-bar').style.width='0'}
+$('#pxform').onsubmit=e=>{e.preventDefault();const raw=+$('#px-min').value,m=Math.round(raw*($('#px-unit').value==='hr'?60:1)),er=$('#px-err');
+  if(!(raw>0)){er.textContent='Enter a time limit above zero.';return}if(m<1||m>480){er.textContent='Choose between 1 minute and 8 hours.';return}er.textContent='';
+  if(T.run){stopT();drawT()}closeZen();xStart(canon($('#px-subj').value.trim()||'General'),m)};
+$('#x-fin').onclick=()=>{if(confirm('Finish the practice exam now?'))xEnd(false)};
+$('#x-save').onclick=()=>{if(addSession(X.sub,X.el,Date.now(),+$('#x-conf').value)){S.mocks=(S.mocks||0)+1;save();xClose();render()}};
+$('#x-skip').onclick=xClose;
+document.addEventListener('visibilitychange',()=>{if(X.run)xDraw()});
+/* backup and restore */
+$('#bk-save').onclick=()=>{try{const blob=new Blob([JSON.stringify({app:'StudySprint',v:1,saved:new Date().toISOString(),data:S},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='studysprint-backup-'+todayK()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Backup downloaded ⬇️')}catch(e){toast('Couldn’t create the backup.')}};
+$('#bk-load').onclick=()=>$('#bk-file').click();
+$('#bk-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6){toast('That file is too big to be a StudySprint backup.');return}
+  const rd=new FileReader();rd.onerror=()=>toast('Couldn’t read that file.');
+  rd.onload=()=>{let j;try{j=JSON.parse(rd.result)}catch(x){toast('That isn’t a valid backup file.');return}
+    const d=j&&j.app==='StudySprint'&&j.data;if(!d||!Array.isArray(d.sessions)){toast('That isn’t a StudySprint backup.');return}
+    const n=normalize(d);if(!confirm('Restore this backup? It replaces your current '+S.sessions.length+' sessions with '+n.sessions.length+'.'))return;
+    const old=S;S=n;S.toured=true;if(!save()){S=old;render();return}render();toast('Backup restored ✅')};
+  rd.readAsText(f)};
 function startApp(){let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){const b=$('#sterr');b.hidden=false;b.textContent='Your saved data couldn’t be read, so StudySprint started fresh.'}
   S=normalize(raw);show('today');showCat();if(!S.cls)$('#cls').hidden=false;else if(!S.toured)setTimeout(()=>tour(0),500);setTimeout(greetCat,1200)}
 function setTheme(v){document.documentElement.dataset.theme=v;try{localStorage.setItem('studysprint.theme',v)}catch(e){}$$('#theme button').forEach(b=>b.classList.toggle('on',b.dataset.t===v))}
@@ -212,13 +249,13 @@ $('#r-no').onclick=()=>{S.remind=null;save();render()};
 /* dashboard, alerts, history */
 const dayDiff=d=>Math.round((new Date(todayK()+'T00:00')-new Date(d+'T00:00'))/864e5);
 function lastDate(sub){let m='';S.sessions.forEach(s=>{if(s.subject.toLowerCase()===sub.toLowerCase()){const d=dk(s.at);if(d>m)m=d}});return m}
-function weakest(){const a={};S.sessions.forEach(s=>(a[s.subject]=a[s.subject]||[]).push(s.conf));let w=null;for(const k in a){const v=a[k].reduce((x,y)=>x+y,0)/a[k].length;if(!w||v<w.avg)w={s:k,avg:v}}return w}
-function renderDash(){const t=minOn(todayK()),al=[t>=S.goal?'🎉 Daily goal reached! Anything extra is a bonus.':'🎯 '+fmt(S.goal-t)+' left to reach today’s goal.'];
-  [...new Set(['Science',...S.sessions.map(s=>s.subject)])].map(s=>{const d=lastDate(s);return{s,n:d?dayDiff(d):null}}).filter(x=>x.n===null?x.s==='Science':x.n>=3).sort((a,b)=>(b.n==null?99:b.n)-(a.n==null?99:a.n)).slice(0,3)
+function weakest(){const a=Object.create(null);S.sessions.forEach(s=>(a[s.subject]=a[s.subject]||[]).push(s.conf));let w=null;for(const k in a){const v=a[k].reduce((x,y)=>x+y,0)/a[k].length;if(!w||v<w.avg)w={s:k,avg:v}}return w}
+function renderDash(){renderReport();renderBadges();const t=minOn(todayK()),al=[t>=S.goal?'🎉 Daily goal reached! Anything extra is a bonus.':'🎯 '+fmt(S.goal-t)+' left to reach today’s goal.'];
+  ['Science',...S.sessions.map(s=>s.subject)].filter((s,i,a)=>a.findIndex(x=>x.toLowerCase()===s.toLowerCase())===i).map(s=>{const d=lastDate(s);return{s,n:d?dayDiff(d):null}}).filter(x=>x.n===null?x.s==='Science':x.n>=3).sort((a,b)=>(b.n==null?99:b.n)-(a.n==null?99:a.n)).slice(0,3)
     .forEach(x=>al.push(x.n===null?'📚 You haven’t studied Science yet. Try a 25 minute sprint?':'📚 '+x.s+' has not been studied for '+x.n+' days. A short revision would help.'));
   $('#alerts').innerHTML=al.map(a=>'<div class="item">'+esc(a)+'</div>').join('');
   const w=weakest();$('#weak').innerHTML=w?'<b>'+esc(w.s)+'</b> <span class="sub">average confidence '+w.avg.toFixed(1)+' / 5</span>':'<span class="sub">Log a session with a confidence rating to find your weakest subject.</span>';
-  const by={};S.sessions.forEach(s=>by[s.subject]=(by[s.subject]||0)+s.min);const en=Object.entries(by).sort((a,b)=>b[1]-a[1]),tp=en[0]?en[0][1]:1;
+  const by=Object.create(null);S.sessions.forEach(s=>by[s.subject]=(by[s.subject]||0)+s.min);const en=Object.entries(by).sort((a,b)=>b[1]-a[1]),tp=en[0]?en[0][1]:1;
   $('#bysub2').innerHTML=en.map(([k,v])=>'<div class="sbar">'+esc(k)+' · '+fmt(v)+'<div><i style="width:'+v/tp*100+'%"></i></div></div>').join('')||'<div class="empty">Your subjects will appear here after your first session.</div>'}
 const stars=c=>'<span class="stars">'+'★'.repeat(c)+'☆'.repeat(5-c)+'</span>';
 function sessList(){const q=$('#f-q').value.trim().toLowerCase(),sb=$('#f-s').value,a=$('#f-from').value,b=$('#f-to').value;
@@ -301,6 +338,30 @@ function maths(q){let m=q.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/);if
   const s=q.replace(/(\d)\s*[x×]\s*(\d)/g,'$1*$2').replace(/÷/g,'/'),c=(s.match(/[\d.()\s+\-*/%^]{3,}/g)||[]).sort((a,b)=>b.length-a.length)[0];
   if(!c||!/\d\s*[+\-*/%^]+\s*\(?\d/.test(c))return null;
   try{const v=calc(c.trim());if(typeof v==='number'&&isFinite(v))return c.trim().replace(/\*\*/g,'^')+' = '+(+v.toFixed(6))+' 🧮'}catch(e){}return null}
+const tot=()=>S.sessions.reduce((a,s)=>a+s.min,0);
+function dayMax(){const m={};S.sessions.forEach(s=>{const k=dk(s.at);m[k]=(m[k]||0)+s.min});return Math.max(0,...Object.values(m))}
+const BADGES=[{id:'first',e:'🌱',n:'First Step',d:'Log your first session',f:()=>S.sessions.length>=1},
+{id:'s3',e:'🔥',n:'3-Day Streak',d:'Study 3 days in a row',f:()=>bestStreak()>=3},
+{id:'s7',e:'⚡',n:'7-Day Streak',d:'Study 7 days in a row',f:()=>bestStreak()>=7},
+{id:'h10',e:'⏱️',n:'10 Hours',d:'Study 10 hours in total',f:()=>tot()>=600},
+{id:'h50',e:'🏆',n:'50 Hours',d:'Study 50 hours in total',f:()=>tot()>=3000},
+{id:'goal',e:'🎯',n:'Goal Crusher',d:'Reach your daily goal',f:()=>dayMax()>=S.goal},
+{id:'sub5',e:'🧭',n:'Explorer',d:'Study 5 different subjects',f:()=>new Set(S.sessions.map(s=>s.subject.toLowerCase())).size>=5},
+{id:'conf',e:'💪',n:'Confidence Boost',d:'Average confidence 4+ over 5 sessions',f:()=>S.sessions.length>=5&&S.sessions.reduce((a,s)=>a+s.conf,0)/S.sessions.length>=4},
+{id:'mock',e:'📝',n:'Exam Ready',d:'Finish a practice exam',f:()=>S.mocks>=1}];
+let lastBadge=null;
+function renderBadges(){const got=BADGES.filter(b=>b.f()).map(b=>b.id);
+  if(S.badges===null){S.badges=got;save()}else{const nw=BADGES.filter(b=>got.includes(b.id)&&!S.badges.includes(b.id));if(nw.length){S.badges=[...S.badges,...nw.map(b=>b.id)];save();lastBadge=nw[0].n;toast('🏅 Badge unlocked: '+nw[0].n)}}
+  $('#badges').innerHTML=BADGES.map(b=>'<div class="badge'+(got.includes(b.id)?' on':'')+'"><i>'+b.e+'</i><b>'+b.n+'</b><span>'+b.d+'</span></div>').join('')}
+function badgeInfo(){const got=BADGES.filter(b=>b.f()),nx=BADGES.find(b=>!b.f());return 'You have '+got.length+' of '+BADGES.length+' badges'+(got.length?': '+got.map(b=>b.e+' '+b.n).join(', '):'')+'.'+(nx?'\nNext goal: '+nx.n+' ('+nx.d.toLowerCase()+').':' You earned them all! 🎉')}
+Object.assign(TIPS,{hours:'There’s no magic number. Quality beats quantity. Many students do well with 2 to 4 focused hours a day (more in exam season), split into 25 to 45 minute sprints with breaks. Set a daily goal you can hit every day, then raise it slowly.',
+low:'One bad result doesn’t define you. Check which questions lost marks, was it concepts, speed or silly mistakes? Keep an error notebook, redo those questions, and ask your teacher about weak topics. Small daily improvements add up fast. 💪',
+lastweek:'With little time left: list every chapter, mark them easy, medium or hard, and revise the high-weight and weak topics first. Use short notes and past papers, do one timed practice exam every 2 days (try the Practice exam in the Focus tab), and sleep properly.',
+formula:'For formulas and dates: write them on one sheet, say them aloud, then cover and rewrite from memory. Group similar ones, use mnemonics, and test yourself daily for a week. Use each formula in a question the same day.',
+writing:'For better answers: start with the key point, use short paragraphs or numbered points, underline key terms, draw labelled diagrams, and leave a little margin. Practise writing answers within the time limit.',
+reading:'For comprehension: read the questions first, then the passage, underline key lines, and answer in your own words. Read a little every day to get faster.',
+group:'Group study works best with 2 to 4 people. Pick a topic beforehand, explain it to each other (teaching is great for memory), quiz each other, and keep it short so it doesn’t turn into chatting.',
+mock:'Practice papers are the best prep. Try the Practice exam in the Focus tab: set a time limit, work without breaks, then check your mistakes and add them to your error notebook.'});
 function myStatus(){const t=minOn(todayK());let w=0;for(let i=0;i<7;i++)w+=minOn(dk(dayAgo(i)));const k=streak();
   return 'Today: '+fmt(t)+' of your '+fmt(S.goal)+' goal'+(t>=S.goal?' 🎉 goal done!':' ('+fmt(S.goal-t)+' to go).')+'\nThis week: '+fmt(w)+'. Streak: '+k+' day'+(k==1?'':'s')+'.\n'+(k>=3?'Great consistency, keep it up!':t?'Nice start, keep it going.':'You haven’t studied yet today. Shall we try one 25 minute sprint?')}
 function plan(){const ex=nextExam(),o=S.tasks.filter(x=>!x.done).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1),it=[];
@@ -322,13 +383,22 @@ function coach(raw){const q=raw.toLowerCase(),has=r=>r.test(q);
   if(has(/night before|last night|tomorrow.*exam|exam tomorrow/))return TIPS.night;
   if(has(/jee|neet|cuet|olympiad|ntse|competitive/))return TIPS.comp;
   if(has(/timetable|schedule|routine/))return TIPS.timetable;
-  if(has(/stress|anxi|nervous|scared|afraid|panic|worried|tension|fear/))return TIPS.stress;
-  if(has(/lazy|procrastinat|motivat|bored|can.t start|cannot start|demotivat|give up/))return TIPS.motivation;
+  if(has(/stress|anxi|nervous|scared|afraid|panic|worried|tension|fear|ghabra|dar lag/))return TIPS.stress;
+  if(has(/lazy|procrastinat|motivat|bored|can.t start|cannot start|demotivat|give up|mann nahi|man nahi|padhai nahi/))return TIPS.motivation;
   if(has(/focus|distract|phone|concentrat|attention|mobile|instagram|youtube/))return TIPS.focus;
   if(has(/pomodoro|sprint|\bbreaks?\b|how long should/))return TIPS.pomodoro;
+  if(has(/how many hours|how much (should|to) (i )?study|kitna (der )?padh/))return TIPS.hours;
+  if(has(/low marks|bad marks|\bfail|poor result|less marks|marks kam/))return TIPS.low;
+  if(has(/last week|few days left|days left|one week|1 week|last minute|crash course/))return TIPS.lastweek;
+  if(has(/formula|equation|dates|tables/)&&has(/remember|memor|learn|yaad|revise/))return TIPS.formula;
+  if(has(/handwriting|presentation|answer writing|write answers|long answer|essay/))return TIPS.writing;
+  if(has(/comprehension|passage|read(ing)? (faster|speed)/))return TIPS.reading;
+  if(has(/group study|study group|study together/))return TIPS.group;
+  if(has(/\bmock|practice (test|exam|paper)|sample paper|previous year/))return TIPS.mock;
+  if(has(/badge|achievement|reward/))return badgeInfo();
   if(has(/recall|spaced|revis|remember|memor|forget|yaad|rote|learn faster/))return TIPS.recall;
   if(has(/\bnotes?\b|summar|mind ?map/))return TIPS.notes;
-  if(has(/sleep|tired|food|\beat\b|water|health|exercise/))return TIPS.sleep;
+  if(has(/sleep|tired|food|\beat\b|water|health|exercise|neend|thak/))return TIPS.sleep;
   for(const[r,k]of SUBR)if(r.test(q))return SUBT[k]+(has(/exam|test|paper/)?'\n\n'+TIPS.exam:'');
   if(has(/exam|test|paper|board|marks|score|result/))return TIPS.exam+(+S.cls>=10&&+S.cls<=12?'\n\nIn Class '+S.cls+', previous years’ papers and NCERT examples are your best friends.':'');
   if(has(/streak|goal|timer|task|theme|dark mode|password|\blog\b|add (a )?(task|exam|session)/))return appHelp(q);

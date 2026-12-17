@@ -54,6 +54,9 @@
         <label>Daily goal<span class="amt"><input id="goal" type="number" min="0.1" step="any"><select id="gunit" aria-label="Goal unit"><option value="min">minutes</option><option value="hr">hours</option></select></span></label>
         <p class="lbl">Theme</p>
         <div class="seg" id="theme"><button data-t="dark">🌙 Dark</button><button data-t="light">☀️ Light</button></div>
+        <button type="button" class="btn ghost" id="bk-save">⬇️ Download backup</button>
+        <button type="button" class="btn ghost" id="bk-load">⬆️ Restore from backup</button>
+        <input type="file" id="bk-file" accept=".json,application/json" hidden>
         <button class="btn ghost" id="reset">Erase all my data</button>
       </div></div></div>
     </section>
@@ -74,6 +77,13 @@
         <button class="btn ghost wide" id="zenbtn" style="margin-top:10px">Full-screen focus mode</button>
         <p class="note" id="tnote">Your session saves automatically when the timer ends.</p>
       </div>
+      <h2>Practice exam</h2>
+      <form class="card set" id="pxform" novalidate>
+        <label>Subject<input id="px-subj" list="subjects" maxlength="24" placeholder="e.g. Maths"></label>
+        <label>Time limit<span class="amt"><input id="px-min" type="number" min="1" step="any" placeholder="60"><select id="px-unit" aria-label="Unit"><option value="min">minutes</option><option value="hr">hours</option></select></span></label>
+        <p class="err" id="px-err" role="alert"></p>
+        <button class="btn">Start practice exam</button>
+      </form>
       <div class="card brk" id="brk" hidden><b>Sprint saved! Want a short break?</b><div class="btns"><button class="btn" data-b="5">5 min break</button><button class="btn ghost" data-b="10">10 min</button><button class="btn ghost" data-b="0">Skip</button></div></div>
       <h2 id="m-h">Already studied? Add it</h2>
       <form class="card set" id="manual" novalidate>
@@ -115,6 +125,10 @@
         <div class="card small"><span class="big" id="s-total">0m</span><span>all time</span></div>
         <div class="card small"><span class="big" id="s-best">0</span><span>longest streak 🏆</span></div>
       </div>
+      <h2>Weekly report card</h2>
+      <div class="card" id="report"></div>
+      <h2>Badges</h2>
+      <div class="badges" id="badges"></div>
       <h2>Last 7 days</h2>
       <div class="card"><div class="chart" id="chart"></div></div>
       <h2>By subject</h2>
@@ -146,6 +160,9 @@
 </section>
 <div id="cls" class="modal" hidden><div class="mcard"><div class="mcat">🐱</div><h2>Which class are you in?</h2><p class="sub">I’ll show the right subjects first and tailor my study tips.</p><div class="chips cgrid" id="cgrid"></div></div></div>
 <div id="zen" hidden><p id="z-sub"></p><div id="z-clock">25:00</div><div class="btns"><button class="btn" id="z-go">Start</button><button class="btn ghost" id="z-exit">Exit focus mode</button></div></div>
+<div id="xm" hidden data-lvl="0"><p id="x-sub"></p><div id="x-clock">00:00</div><div class="xbar"><i id="x-bar"></i></div><p id="x-msg" role="status"></p>
+  <div class="btns" id="x-run"><button class="btn ghost" id="x-fin">Finish early</button></div>
+  <div id="x-done" hidden><label>How did it go? Confidence (1 to 5)<select id="x-conf"><option value="1">1 · Not confident</option><option value="2">2 · A little</option><option value="3" selected>3 · Okay</option><option value="4">4 · Good</option><option value="5">5 · Very confident</option></select></label><div class="btns"><button class="btn" id="x-save">Save as study session</button><button class="btn ghost" id="x-skip">Discard</button></div></div></div>
 <div id="toast" role="status"></div>
 <script src="script.js"></script>
 </body>
